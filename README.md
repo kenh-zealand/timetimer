@@ -1,0 +1,78 @@
+# TimeTimer til Wear OS
+
+En selvstændig timer med dansk brugerflade. Vælg 1–60 minutter med − og + (hold en knap nede for at ændre fem minutter), tryk **Start**, og brug **Pause** eller **Nulstil**. Den røde skive viser den resterende tid på en fast 60-minutters skala; dens kant bevæger sig med uret mod nul, og tallene viser resterende minutter og sekunder. Ændring af minutvalg på en pauset timer starter et nyt valg. Appen behøver ikke telefon eller internet under brug.
+
+## Status for denne levering
+
+Den senest opdaterede debug-APK er `releases/TimeTimer-debug.apk`, bygget med Gradle. Et nyt Gradle-build findes i `app/build/outputs/apk/debug/app-debug.apk`. Den ældre `TimeTimer-debug.apk` i projektroden er en tidligere udgave, bygget direkte med Android SDK's `javac`, D8, aapt2, zipalign og apksigner. Signaturen er verificeret, og JVM-testene af timerberegningerne er bestået. Den opdaterede app er installeret og åbnet i en Wear OS 4-emulator. Funktionerne og vibration er ikke fuldt testet i emulatoren eller på Xiaomi Watch 2. Et normalt Gradle-build blev i agentmiljøet stoppet af en begrænsning på lokale sockets.
+
+## Automatisk klargøring
+
+På en Debian-computer med internetadgang kan du køre `./klargoer.sh` i projektmappen. Scriptet henter om nødvendigt JDK 21, Android SDK og Gradle lokalt i `.tools`, beder om accept af SDK-licenser, kører JVM-testen, bygger debug-APK’en og kontrollerer dens signatur. Det kræver `curl`, `unzip` og `tar`. Scriptet er syntakskontrolleret; et buildforsøg i det begrænsede agentmiljø blev stoppet af en socketbegrænsning.
+
+## Forudsætninger og opsætning på Debian
+
+JDK 17 eller 21, Android SDK Command-line Tools, Android SDK Platform 35, Build Tools 35.0.0 og Gradle 8.9 kræves. Bygget bruger Android Gradle Plugin 8.7.3 og henter afhængigheder første gang. Appen understøtter API 30+ og er målrettet API 35. Der kræves ikke Android Studio.
+
+1. Installér for eksempel `sudo apt install openjdk-21-jdk unzip wget`.
+2. Hent Linux-versionen af [Android SDK Command-line Tools](https://developer.android.com/studio#command-line-tools-only). Udpak den, så `sdkmanager` ligger i `~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager` (ZIP'ens mappe `cmdline-tools` skal omdøbes til `latest` og placeres i SDK'ets `cmdline-tools`-mappe).
+3. Installér SDK-pakker og acceptér licenser:
+
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+sdkmanager --licenses
+sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+```
+
+4. Hent og udpak [Gradle 8.9 binary distribution](https://services.gradle.org/distributions/gradle-8.9-bin.zip), og tilføj dens `bin`-mappe til PATH. Kør i projektmappen:
+
+```sh
+gradle --version
+gradle :app:assembleDebug
+```
+
+Den forventede sti til den automatisk signerede **debug-APK** er `app/build/outputs/apk/debug/app-debug.apk`. Filen findes efter et vellykket build. Projektet indeholder ingen Gradle-wrapper; Gradle-versionen skal derfor installeres separat. Første build kræver internet til Gradle-plugin og SDK; selve appen har ikke netværkstilladelse.
+
+Kør den lille JVM-test af beregningerne med:
+
+```sh
+mkdir -p /tmp/visuel-timer-tests
+javac -d /tmp/visuel-timer-tests app/src/main/java/dk/keha/visueltimer/TimerMath.java tests/TimerMathTest.java
+java -cp /tmp/visuel-timer-tests TimerMathTest
+```
+
+Testen er bestået i dette miljø. Den tester minutgrænser, resterende tid, skivens andel og beregninger ved pause og genstart; den dækker ikke Android-komponenter eller enhedens vibration.
+
+## Installation med telefon og Wear Installer 2
+
+1. Byg debug-APK'en som ovenfor, og overfør `releases/TimeTimer-debug.apk` til Android-telefonen, fx via USB eller filoverførsel. Placér den i Downloads.
+2. Installér **Wear Installer 2** på telefonen fra Google Play, og følg appens aktuelle vejledning. Ur og telefon skal være på samme Wi-Fi-netværk; sluk eventuelt for VPN eller netværksisolering.
+3. På uret: Åbn **Indstillinger → Om → Versioner**, og tryk gentagne gange på **Buildnummer**, indtil udviklerindstillinger er aktive. Navne kan variere med Wear OS-versionen. Åbn **Udviklerindstillinger**, aktivér **ADB-fejlfinding** og **Trådløs fejlfinding**.
+4. Åbn **Trådløs fejlfinding → Par ny enhed** på uret. Vælg parring i Wear Installer 2, og indtast parringskoden, et mellemrum og parringsporten som beskrevet i appens vejledning. Parringsporten er ofte forskellig fra den almindelige forbindelsesport. Godkend eventuelle tillidsdialoger på uret.
+5. Angiv urets IP-adresse og den almindelige fejlfindingsport fra hovedsiden for trådløs fejlfinding i Wear Installer 2, hvis appen beder om det. Vælg APK-filen under appens funktion til installation af en lokal APK, og gennemfør installationen. Porte kan ændre sig, når fejlfinding slås til igen.
+6. Åbn **TimeTimer** fra urets appmenu. Slå gerne trådløs fejlfinding fra efter installationen.
+
+Alternativt kan Android SDK's `adb pair IP:PARRINGSPORT` og derefter `adb connect IP:FORBINDELSESPORT` bruges fra computeren; installér med `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Se [Googles vejledning til trådløs Wear OS-fejlfinding](https://developer.android.com/training/wearables/get-started/debug-wifi) og [udviklerens vejledning til Wear Installer 2](https://freepoc.org/wear-installer-2-help-page/). Menuer kan ændre sig; følg de aktuelle anvisninger i appen og på uret.
+
+En APK bygget på en anden computer kan være signeret med en anden debugnøgle. Hvis opdatering af en tidligere installation afvises på grund af signaturen, skal den gamle installation afinstalleres først; det sletter dens gemte timertilstand.
+
+## Teknisk virkemåde og begrænsninger
+
+`SystemClock.elapsedRealtime()` måler tiden også når skærmen sover. En `AlarmManager`-alarm med `setExactAndAllowWhileIdle` vækker en broadcast receiver; den gemmer afslutningen før en vibrationssekvens, så normal gentagen levering ikke giver flere signaler. Alarmen kræver `USE_EXACT_ALARM` på Android 13+ og `SCHEDULE_EXACT_ALARM` på Android 12. Sidstnævnte kan påvirkes af systemets adgangsindstillinger. Appen skal være åbnet mindst én gang for at modtage genstartshændelsen.
+
+Ved genstart nulstilles det monotone ur, så et gemt kalender-sluttidspunkt bruges til at beregne den resterende tid, hvorefter en ny alarm planlægges. Hvis tiden udløb, mens uret var slukket, forsøges vibration efter opstart og oplåsning. Ændring af urets klokkeslæt mellem start og genstart kan gøre denne genberegning upræcis. Hvis appen tvangsstoppes i systemindstillinger, kan Android annullere alarmer og stoppe broadcasts, indtil appen åbnes igen. Strømbesparelse, producenttilpasninger, genstart og systembegrænsninger kan forsinke eller forhindre signalet. Vibration kræver en fungerende vibrator og kan påvirkes af urets indstillinger. Et processtop er ikke det samme som tvangsstop: normal tilstand gemmes og genskabes.
+
+Google beskriver [præcise alarmer og tilladelser](https://developer.android.com/develop/background-work/services/alarms) og [ændringer i Android 14](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms). `USE_EXACT_ALARM` er tiltænkt apps, hvor præcis alarm er en kernefunktion, og kan være underlagt Google Plays politik; dette projekt beskriver lokal installation, ikke Play-udgivelse.
+
+## Test på ur
+
+Følgende er **ikke udført** og skal prøves på Xiaomi Watch 2 efter build og installation:
+
+- Vælg 1 og 60 minutter, kontrollér at grænserne fastholdes, og at skive og tekst er læselige på den runde skærm.
+- Start, kontrollér aftagende skive, pause, vent, genoptag og nulstil. Bekræft at pause bevarer tiden, og at nulstilling gendanner den valgte varighed.
+- Lad en etminutstimer udløbe med skærmen tændt og derefter med skærmen slukket og appen i baggrunden. Kontrollér én vibrationssekvens pr. nedtælling.
+- Luk appens proces uden tvangsstop, åbn den igen under en aktiv og en pauset timer, og kontrollér tilstanden. Genstart uret både før og efter udløb og kontrollér genskabelse/signalet.
+- Kontrollér adgang til præcise alarmer, samt opførsel med batterisparefunktion og urets forskellige vibrationsindstillinger.
+
+Hvis build fejler, kontrollér `java -version`, `javac -version`, `gradle --version`, `ANDROID_HOME` og at SDK-licenserne er accepteret. Hvis installationen fejler, kontrollér Wi-Fi, at IP og de to porte er aktuelle, samt at uret har godkendt debugging. Hvis signalet mangler, kontrollér tilladelsen til præcise alarmer og vibration på uret, og gentag testen uden batterisparefunktion.

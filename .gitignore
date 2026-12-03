@@ -1,0 +1,9 @@
+.gradle/
+**/build/
+local.properties
+*.iml
+.tools/
+.gradle-home/
+
+/TimeTimer-debug.apk
+/TimeTimer-debug.apk.idsig
