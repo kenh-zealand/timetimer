@@ -4,7 +4,7 @@ Alle væsentlige ændringer i TimeTimer dokumenteres her.
 
 ## Ikke udgivet
 
-- Tilføjet vejledning om versionering og denne ændringslog.
+- Præciseret installationsvejledningen med direkte download, Wear Installer 2 og Linux/ADB.
 
 ## 1.2 — 2026-12-03
 

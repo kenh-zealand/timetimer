@@ -52,14 +52,18 @@ Testen er bestået i dette miljø. Den tester minutgrænser, resterende tid, ski
 
 ## Installation med telefon og Wear Installer 2
 
-1. Byg debug-APK'en som ovenfor, og overfør `releases/TimeTimer-debug.apk` til Android-telefonen, fx via USB eller filoverførsel. Placér den i Downloads.
-2. Installér **Wear Installer 2** på telefonen fra Google Play, og følg appens aktuelle vejledning. Ur og telefon skal være på samme Wi-Fi-netværk; sluk eventuelt for VPN eller netværksisolering.
+1. Download den medfølgende [TimeTimer-debug.apk](https://github.com/kenh-zealand/timetimer/raw/refs/heads/main/releases/TimeTimer-debug.apk) direkte til Android-telefonens Downloads. Den er en debug-APK; du behøver ikke bygge den først. Alternativt kan du overføre en APK fra computeren.
+2. Installér [Wear Installer 2](https://play.google.com/store/apps/details?id=org.freepoc.wearinstaller2) på telefonen fra Google Play, og følg appens aktuelle vejledning. Ur og telefon skal være på samme Wi-Fi-netværk; sluk eventuelt for VPN eller netværksisolering.
 3. På uret: Åbn **Indstillinger → Om → Versioner**, og tryk gentagne gange på **Buildnummer**, indtil udviklerindstillinger er aktive. Navne kan variere med Wear OS-versionen. Åbn **Udviklerindstillinger**, aktivér **ADB-fejlfinding** og **Trådløs fejlfinding**.
 4. Åbn **Trådløs fejlfinding → Par ny enhed** på uret. Vælg parring i Wear Installer 2, og indtast parringskoden, et mellemrum og parringsporten som beskrevet i appens vejledning. Parringsporten er ofte forskellig fra den almindelige forbindelsesport. Godkend eventuelle tillidsdialoger på uret.
-5. Angiv urets IP-adresse og den almindelige fejlfindingsport fra hovedsiden for trådløs fejlfinding i Wear Installer 2, hvis appen beder om det. Vælg APK-filen under appens funktion til installation af en lokal APK, og gennemfør installationen. Porte kan ændre sig, når fejlfinding slås til igen.
+5. Angiv urets IP-adresse og den almindelige fejlfindingsport fra hovedsiden for trådløs fejlfinding i Wear Installer 2, hvis appen beder om det. Vælg **Custom APK**, og vælg TimeTimer-filen fra Downloads, og gennemfør installationen. Porte kan ændre sig, når fejlfinding slås til igen.
 6. Åbn **TimeTimer** fra urets appmenu. Slå gerne trådløs fejlfinding fra efter installationen.
 
-Alternativt kan Android SDK's `adb pair IP:PARRINGSPORT` og derefter `adb connect IP:FORBINDELSESPORT` bruges fra computeren; installér med `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Se [Googles vejledning til trådløs Wear OS-fejlfinding](https://developer.android.com/training/wearables/get-started/debug-wifi) og [udviklerens vejledning til Wear Installer 2](https://freepoc.org/wear-installer-2-help-page/). Menuer kan ændre sig; følg de aktuelle anvisninger i appen og på uret.
+Uret skal først være sat op med en kompatibel Android-telefon. Xiaomi angiver Android 8 eller nyere, Google Play-tjenester og ingen understøttelse af Android Go eller telefoner uden Google Play. Se [Xiaomis specifikationer](https://www.mi.com/uk/product/xiaomi-watch-2/specs/).
+
+### Alternativ: installation direkte fra Linux
+
+Alternativt kan Android SDK's `adb pair IP:PARRINGSPORT` og derefter `adb connect IP:FORBINDELSESPORT` bruges fra computeren; installér den medfølgende APK med `adb -s IP:FORBINDELSESPORT install -r releases/TimeTimer-debug.apk`. Se [Googles vejledning til trådløs Wear OS-fejlfinding](https://developer.android.com/training/wearables/get-started/debug-wifi) og [udviklerens vejledning til Wear Installer 2](https://freepoc.org/wear-installer-2-help-page/). Menuer kan ændre sig; følg de aktuelle anvisninger i appen og på uret.
 
 En APK bygget på en anden computer kan være signeret med en anden debugnøgle. Hvis opdatering af en tidligere installation afvises på grund af signaturen, skal den gamle installation afinstalleres først; det sletter dens gemte timertilstand.
 
