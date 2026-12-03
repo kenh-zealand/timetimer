@@ -16,6 +16,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -27,8 +28,9 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
     private TimerStore timer;
-    private TextView time;
-    private Button start, minus, plus;
+    private TextView time, clock;
+    private Button start, minus, plus, vibration;
+    private Runnable repeatingChange;
     private Dial dial;
     private final Handler handler = new Handler();
     private final Runnable tick = new Runnable() {
@@ -46,18 +48,22 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
 
+        // Keep the clock small and centered near the top edge.
+        clock = new TextView(this);
+        clock.setTextColor(Color.LTGRAY);
+        clock.setTextSize(12);
+        clock.setGravity(Gravity.CENTER);
+        root.addView(clock, new LinearLayout.LayoutParams(dp(100), dp(16)));
+
         // The narrow top and bottom rows fit inside the curved edges of a 192 dp display.
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER);
-        minus = button("−", "Et minut mindre. Hold nede for fem minutter mindre.", false);
-        plus = button("+", "Et minut mere. Hold nede for fem minutter mere.", false);
-        TextView label = new TextView(this);
-        label.setText("MIN");
-        label.setTextColor(Color.LTGRAY);
-        label.setTextSize(12);
-        label.setGravity(Gravity.CENTER);
+        minus = button("−", "Et minut mindre. Hold nede for hurtigt at mindske tiden.", false);
+        plus = button("+", "Et minut mere. Hold nede for hurtigt at øge tiden.", false);
+        vibration = button("Vib til", "Vibration er slået til", false);
+        vibration.setTextSize(11);
         controls.addView(minus, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        controls.addView(label, new LinearLayout.LayoutParams(dp(44), dp(48)));
+        controls.addView(vibration, new LinearLayout.LayoutParams(dp(48), dp(48)));
         controls.addView(plus, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(controls);
 
@@ -83,10 +89,35 @@ public class MainActivity extends Activity {
 
         minus.setOnClickListener(v -> choose(-1));
         plus.setOnClickListener(v -> choose(1));
-        minus.setOnLongClickListener(v -> { choose(-5); return true; });
-        plus.setOnLongClickListener(v -> { choose(5); return true; });
+        enableHoldToChange(minus, -5);
+        enableHoldToChange(plus, 5);
+        vibration.setOnClickListener(v -> { timer.setVibrationEnabled(!timer.vibrationEnabled()); refresh(); });
         start.setOnClickListener(v -> toggle());
         reset.setOnClickListener(v -> { timer.reset(); refresh(); });
+    }
+
+    private void enableHoldToChange(Button button, int change) {
+        button.setOnLongClickListener(v -> {
+            stopRepeatingChange();
+            repeatingChange = new Runnable() {
+                @Override public void run() {
+                    choose(change);
+                    if (button.isEnabled()) handler.postDelayed(this, 250);
+                }
+            };
+            repeatingChange.run();
+            return true;
+        });
+        button.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_UP ||
+                    event.getActionMasked() == MotionEvent.ACTION_CANCEL) stopRepeatingChange();
+            return false;
+        });
+    }
+
+    private void stopRepeatingChange() {
+        if (repeatingChange != null) handler.removeCallbacks(repeatingChange);
+        repeatingChange = null;
     }
 
     private void choose(int change) {
@@ -133,9 +164,17 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         timer.finish();
+        String clockText = android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date());
+        if (!clockText.contentEquals(clock.getText())) {
+            clock.setText(clockText);
+            clock.setContentDescription("Klokken er " + clockText);
+        }
         long seconds = (timer.remaining() + 999) / 1000;
         time.setText(String.format(Locale.getDefault(), "%02d:%02d", seconds / 60, seconds % 60));
         time.setContentDescription(String.format(Locale.getDefault(), "%d minutter og %d sekunder tilbage", seconds / 60, seconds % 60));
+        boolean vibrationOn = timer.vibrationEnabled();
+        vibration.setText(vibrationOn ? "Vib til" : "Vib fra");
+        vibration.setContentDescription(vibrationOn ? "Vibration er slået til. Tryk for at slå fra." : "Vibration er slået fra. Tryk for at slå til.");
         boolean running = timer.running();
         start.setText(running ? "Pause" : "Start");
         start.setContentDescription(running ? "Pause timer" : "Start timer");
@@ -151,7 +190,7 @@ public class MainActivity extends Activity {
         if (!timer.ensureScheduled()) Toast.makeText(this, "Alarmen kunne ikke planlægges. Kontrollér alarmtilladelsen.", Toast.LENGTH_LONG).show();
         handler.post(tick);
     }
-    @Override protected void onPause() { handler.removeCallbacks(tick); super.onPause(); }
+    @Override protected void onPause() { stopRepeatingChange(); handler.removeCallbacks(tick); super.onPause(); }
 
     private final class Dial extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

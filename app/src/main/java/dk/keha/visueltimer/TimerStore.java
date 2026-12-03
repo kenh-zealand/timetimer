@@ -16,6 +16,8 @@ final class TimerStore {
     private final SharedPreferences p;
     TimerStore(Context context) { c = context.getApplicationContext(); p = c.getSharedPreferences("timer", Context.MODE_PRIVATE); }
     int minutes() { return p.getInt("minutes", 5); }
+    boolean vibrationEnabled() { return p.getBoolean("vibrationEnabled", true); }
+    void setVibrationEnabled(boolean enabled) { p.edit().putBoolean("vibrationEnabled", enabled).apply(); }
     boolean running() { return p.getBoolean("running", false); }
     long duration() { return p.getLong("duration", minutes() * 60000L); }
     long remaining() { return running() ? TimerMath.remaining(p.getLong("end", 0), SystemClock.elapsedRealtime()) : p.getLong("remaining", minutes() * 60000L); }
@@ -46,6 +48,7 @@ final class TimerStore {
         if (!running() || remaining() > 0) return;
         // Commit first so a second receiver or screen refresh cannot signal twice.
         if (!p.edit().putBoolean("running", false).putLong("remaining", 0).commit()) return;
+        if (!vibrationEnabled()) return;
         Vibrator v = (Vibrator)c.getSystemService(Context.VIBRATOR_SERVICE);
         if (v != null && v.hasVibrator()) v.vibrate(VibrationEffect.createWaveform(new long[]{0, 400, 200, 400, 200, 600}, -1),
                 new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
