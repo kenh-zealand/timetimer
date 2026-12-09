@@ -37,6 +37,8 @@ public class MainActivity extends Activity {
     private LinearLayout controlsView;
     private boolean showingControls = true;
     private final Handler handler = new Handler();
+    private final Runnable dimScreen = () -> setScreenBrightness(0.05f);
+    private final Runnable openControls = () -> showControls(true);
     private final Runnable hideControls = () -> { if (timer.running()) showControls(false); };
     private final Runnable tick = new Runnable() {
         @Override public void run() { refresh(); handler.postDelayed(this, 250); }
@@ -48,6 +50,7 @@ public class MainActivity extends Activity {
         // Use the entire circular display; the normal status bar makes the layout too short.
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().getDecorView().setBackgroundColor(Color.BLACK);
         LinearLayout root = new LinearLayout(this);
         controlsView = root;
@@ -82,6 +85,8 @@ public class MainActivity extends Activity {
         time.setGravity(Gravity.CENTER);
         time.setShadowLayer(dp(3), 0, 0, Color.BLACK);
         middle.addView(time, new FrameLayout.LayoutParams(-1, -1));
+        middle.setContentDescription("Vis timeren i fuld skærm");
+        middle.setOnClickListener(v -> showControls(false));
         root.addView(middle, new LinearLayout.LayoutParams(dp(90), dp(80)));
 
         LinearLayout actions = new LinearLayout(this);
@@ -102,8 +107,25 @@ public class MainActivity extends Activity {
         fullTime.setGravity(Gravity.CENTER);
         fullTime.setShadowLayer(dp(3), 0, 0, Color.BLACK);
         fullScreen.addView(fullTime, new FrameLayout.LayoutParams(-1, -1));
-        fullScreen.setContentDescription("Vis timerens betjening");
-        fullScreen.setOnClickListener(v -> showControls(true));
+        fullScreen.setContentDescription("Tryk for at tænde lyset. Hold nede i ét sekund for at vise timerens betjening.");
+        fullScreen.setOnClickListener(v -> { });
+        fullScreen.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    handler.postDelayed(openControls, 1000);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    handler.removeCallbacks(openControls);
+                    v.performClick();
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    handler.removeCallbacks(openControls);
+                    return true;
+                default:
+                    return true;
+            }
+        });
+        fullScreen.setOnLongClickListener(v -> { showControls(true); return true; });
         fullScreen.setTag(fullTime);
         screen.addView(fullScreen, new FrameLayout.LayoutParams(-1, -1));
         fullScreen.setVisibility(View.GONE);
@@ -175,6 +197,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) resetScreenDimmer();
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN && showingControls && timer.running()) {
             handler.removeCallbacks(hideControls);
         } else if ((event.getActionMasked() == MotionEvent.ACTION_UP ||
@@ -182,6 +205,18 @@ public class MainActivity extends Activity {
             handler.postDelayed(hideControls, 6000);
         }
         return super.dispatchTouchEvent(event);
+    }
+
+    private void setScreenBrightness(float brightness) {
+        WindowManager.LayoutParams attributes = getWindow().getAttributes();
+        attributes.screenBrightness = brightness;
+        getWindow().setAttributes(attributes);
+    }
+
+    private void resetScreenDimmer() {
+        handler.removeCallbacks(dimScreen);
+        setScreenBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
+        handler.postDelayed(dimScreen, 30_000);
     }
 
     private int dp(int value) {
@@ -218,7 +253,6 @@ public class MainActivity extends Activity {
         vibration.setText(vibrationOn ? "Vib til" : "Vib fra");
         vibration.setContentDescription(vibrationOn ? "Vibration er slået til. Tryk for at slå fra." : "Vibration er slået fra. Tryk for at slå til.");
         boolean running = timer.running();
-        if (!running && !showingControls) showControls(true);
         start.setText(running ? "Pause" : "Start");
         start.setContentDescription(running ? "Pause timer" : "Start timer");
         minus.setEnabled(!running && timer.minutes() > 1);
@@ -231,11 +265,12 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        resetScreenDimmer();
         if (!timer.ensureScheduled()) Toast.makeText(this, "Alarmen kunne ikke planlægges. Kontrollér alarmtilladelsen.", Toast.LENGTH_LONG).show();
         if (timer.running()) showControls(false);
         handler.post(tick);
     }
-    @Override protected void onPause() { stopRepeatingChange(); handler.removeCallbacks(tick); handler.removeCallbacks(hideControls); super.onPause(); }
+    @Override protected void onPause() { stopRepeatingChange(); handler.removeCallbacks(tick); handler.removeCallbacks(hideControls); handler.removeCallbacks(dimScreen); handler.removeCallbacks(openControls); setScreenBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE); super.onPause(); }
 
     private final class Dial extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

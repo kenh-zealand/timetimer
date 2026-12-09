@@ -4,6 +4,31 @@ Alle væsentlige ændringer i TimeTimer dokumenteres her.
 
 ## Ikke udgivet
 
+## 1.9 — 2026-12-09
+
+- Afslutningsvibrationen følger rytmen fra begyndelsen af An die Freude i cirka 10 sekunder.
+- Opdateret til Android versionCode 10.
+
+## 1.8 — 2026-12-09
+
+- Tryk på den lille timerskive for at vise timeren i fuld skærm.
+- Opdateret til Android versionCode 9.
+
+## 1.7 — 2026-12-09
+
+- Kort tryk på den store nedtæller tænder lyset; hold i ét sekund for at vise betjeningen.
+- Opdateret til Android versionCode 8.
+
+## 1.6 — 2026-12-09
+
+- Timeren holder skærmen tændt, mens appen vises, og dæmper lysstyrken efter 30 sekunder uden berøring. Berøring genskaber normal lysstyrke.
+- Opdateret til Android versionCode 7.
+
+## 1.5 — 2026-12-09
+
+- Timeren vibrerer i 10 sekunder ved afslutning, når vibration er slået til.
+- Opdateret til Android versionCode 6.
+
 ## 1.4 — 2026-12-09
 
 - Skiven viser den resterende andel af den valgte varighed og begynder derfor helt rød.

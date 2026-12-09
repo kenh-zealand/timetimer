@@ -50,7 +50,13 @@ final class TimerStore {
         if (!p.edit().putBoolean("running", false).putLong("remaining", 0).commit()) return;
         if (!vibrationEnabled()) return;
         Vibrator v = (Vibrator)c.getSystemService(Context.VIBRATOR_SERVICE);
-        if (v != null && v.hasVibrator()) v.vibrate(VibrationEffect.createWaveform(new long[]{0, 400, 200, 400, 200, 600}, -1),
+        // Opening phrase of Ode to Joy: quarter notes, dotted quarter, eighth, half.
+        // The small gaps separate notes; total duration is ten seconds.
+        long[] odeToJoy = {0, 555, 70, 555, 70, 555, 70, 555, 70,
+                555, 70, 555, 70, 555, 70, 555, 70,
+                555, 70, 555, 70, 555, 70, 555, 70,
+                868, 70, 242, 70, 1180, 70};
+        if (v != null && v.hasVibrator()) v.vibrate(VibrationEffect.createWaveform(odeToJoy, -1),
                 new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
     }
     /** Re-arm after an exact-alarm permission was granted or a scheduling failure. */

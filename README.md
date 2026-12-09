@@ -69,7 +69,12 @@ En APK bygget på en anden computer kan være signeret med en anden debugnøgle.
 
 ## Teknisk virkemåde og begrænsninger
 
-`SystemClock.elapsedRealtime()` måler tiden også når skærmen sover. En `AlarmManager`-alarm med `setExactAndAllowWhileIdle` vækker en broadcast receiver; den gemmer afslutningen før en vibrationssekvens, så normal gentagen levering ikke giver flere signaler. Alarmen kræver `USE_EXACT_ALARM` på Android 13+ og `SCHEDULE_EXACT_ALARM` på Android 12. Sidstnævnte kan påvirkes af systemets adgangsindstillinger. Appen skal være åbnet mindst én gang for at modtage genstartshændelsen.
+`SystemClock.elapsedRealtime()` måler tiden også når skærmen sover. En `AlarmManager`-alarm med `setExactAndAllowWhileIdle` vækker en broadcast receiver; den gemmer afslutningen før et cirka 10 sekunder langt vibrationsmønster i rytmen fra begyndelsen af An die Freude, så normal gentagen levering ikke giver flere signaler. Vibrationen gengiver rytmen, ikke melodienes tonehøjder. Alarmen kræver `USE_EXACT_ALARM` på Android 13+ og `SCHEDULE_EXACT_ALARM` på Android 12. Sidstnævnte kan påvirkes af systemets adgangsindstillinger. Appen skal være åbnet mindst én gang for at modtage genstartshændelsen.
+
+Mens appen vises, anmoder den om at holde skærmen tændt. Efter 30 sekunder uden berøring dæmpes lysstyrken; ved berøring bruges urets normale lysstyrke igen. Det bruger mere batteri end almindelig dvale. Urets strømstyring eller systemindstillinger kan tilsidesætte skærmadfærden, og den skal afprøves på Xiaomi Watch 2. Se [Androids vejledning om skærmen på Wear OS](https://developer.android.com/training/wearables/always-on).
+
+På den store nedtæller tænder et kort tryk lyset uden at åbne betjeningen. Hold fingeren på skærmen i ét sekund for at vise knapperne til blandt andet pause og tidsindstilling.
+Tryk på den lille timerskive i betjeningen for at vende tilbage til fuld skærm.
 
 Ved genstart nulstilles det monotone ur, så et gemt kalender-sluttidspunkt bruges til at beregne den resterende tid, hvorefter en ny alarm planlægges. Hvis tiden udløb, mens uret var slukket, forsøges vibration efter opstart og oplåsning. Ændring af urets klokkeslæt mellem start og genstart kan gøre denne genberegning upræcis. Hvis appen tvangsstoppes i systemindstillinger, kan Android annullere alarmer og stoppe broadcasts, indtil appen åbnes igen. Strømbesparelse, producenttilpasninger, genstart og systembegrænsninger kan forsinke eller forhindre signalet. Vibration kræver en fungerende vibrator og kan påvirkes af urets indstillinger. Et processtop er ikke det samme som tvangsstop: normal tilstand gemmes og genskabes.
 
