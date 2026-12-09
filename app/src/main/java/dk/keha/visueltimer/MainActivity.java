@@ -32,7 +32,12 @@ public class MainActivity extends Activity {
     private Button start, minus, plus, vibration;
     private Runnable repeatingChange;
     private Dial dial;
+    private Dial fullDial;
+    private FrameLayout fullScreen;
+    private LinearLayout controlsView;
+    private boolean showingControls = true;
     private final Handler handler = new Handler();
+    private final Runnable hideControls = () -> { if (timer.running()) showControls(false); };
     private final Runnable tick = new Runnable() {
         @Override public void run() { refresh(); handler.postDelayed(this, 250); }
     };
@@ -45,6 +50,7 @@ public class MainActivity extends Activity {
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setBackgroundColor(Color.BLACK);
         LinearLayout root = new LinearLayout(this);
+        controlsView = root;
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
 
@@ -85,7 +91,23 @@ public class MainActivity extends Activity {
         actions.addView(start, new LinearLayout.LayoutParams(dp(68), dp(48)));
         actions.addView(reset, new LinearLayout.LayoutParams(dp(68), dp(48)));
         root.addView(actions);
-        setContentView(root);
+        FrameLayout screen = new FrameLayout(this);
+        screen.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        fullScreen = new FrameLayout(this);
+        fullDial = new Dial();
+        fullScreen.addView(fullDial, new FrameLayout.LayoutParams(-1, -1));
+        TextView fullTime = new TextView(this);
+        fullTime.setTextColor(Color.WHITE);
+        fullTime.setTextSize(30);
+        fullTime.setGravity(Gravity.CENTER);
+        fullTime.setShadowLayer(dp(3), 0, 0, Color.BLACK);
+        fullScreen.addView(fullTime, new FrameLayout.LayoutParams(-1, -1));
+        fullScreen.setContentDescription("Vis timerens betjening");
+        fullScreen.setOnClickListener(v -> showControls(true));
+        fullScreen.setTag(fullTime);
+        screen.addView(fullScreen, new FrameLayout.LayoutParams(-1, -1));
+        fullScreen.setVisibility(View.GONE);
+        setContentView(screen);
 
         minus.setOnClickListener(v -> choose(-1));
         plus.setOnClickListener(v -> choose(1));
@@ -140,7 +162,26 @@ public class MainActivity extends Activity {
         if (timer.running()) timer.pause(); else if (!timer.start()) {
             Toast.makeText(this, "Timeren kunne ikke startes. Kontrollér alarmtilladelsen.", Toast.LENGTH_LONG).show();
         }
+        if (timer.running()) showControls(false);
         refresh();
+    }
+
+    private void showControls(boolean show) {
+        showingControls = show;
+        controlsView.setVisibility(show ? View.VISIBLE : View.GONE);
+        fullScreen.setVisibility(show ? View.GONE : View.VISIBLE);
+        handler.removeCallbacks(hideControls);
+        if (show && timer.running()) handler.postDelayed(hideControls, 6000);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN && showingControls && timer.running()) {
+            handler.removeCallbacks(hideControls);
+        } else if ((event.getActionMasked() == MotionEvent.ACTION_UP ||
+                event.getActionMasked() == MotionEvent.ACTION_CANCEL) && showingControls && timer.running()) {
+            handler.postDelayed(hideControls, 6000);
+        }
+        return super.dispatchTouchEvent(event);
     }
 
     private int dp(int value) {
@@ -171,11 +212,13 @@ public class MainActivity extends Activity {
         }
         long seconds = (timer.remaining() + 999) / 1000;
         time.setText(String.format(Locale.getDefault(), "%02d:%02d", seconds / 60, seconds % 60));
+        ((TextView) fullScreen.getTag()).setText(time.getText());
         time.setContentDescription(String.format(Locale.getDefault(), "%d minutter og %d sekunder tilbage", seconds / 60, seconds % 60));
         boolean vibrationOn = timer.vibrationEnabled();
         vibration.setText(vibrationOn ? "Vib til" : "Vib fra");
         vibration.setContentDescription(vibrationOn ? "Vibration er slået til. Tryk for at slå fra." : "Vibration er slået fra. Tryk for at slå til.");
         boolean running = timer.running();
+        if (!running && !showingControls) showControls(true);
         start.setText(running ? "Pause" : "Start");
         start.setContentDescription(running ? "Pause timer" : "Start timer");
         minus.setEnabled(!running && timer.minutes() > 1);
@@ -183,14 +226,16 @@ public class MainActivity extends Activity {
         minus.setAlpha(minus.isEnabled() ? 1f : .45f);
         plus.setAlpha(plus.isEnabled() ? 1f : .45f);
         dial.invalidate();
+        fullDial.invalidate();
     }
 
     @Override protected void onResume() {
         super.onResume();
         if (!timer.ensureScheduled()) Toast.makeText(this, "Alarmen kunne ikke planlægges. Kontrollér alarmtilladelsen.", Toast.LENGTH_LONG).show();
+        if (timer.running()) showControls(false);
         handler.post(tick);
     }
-    @Override protected void onPause() { stopRepeatingChange(); handler.removeCallbacks(tick); super.onPause(); }
+    @Override protected void onPause() { stopRepeatingChange(); handler.removeCallbacks(tick); handler.removeCallbacks(hideControls); super.onPause(); }
 
     private final class Dial extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -202,7 +247,7 @@ public class MainActivity extends Activity {
             paint.setColor(Color.rgb(45, 45, 45));
             canvas.drawOval(oval, paint);
             paint.setColor(Color.rgb(195, 55, 62));
-            float sweep = 360f * TimerMath.fraction(timer.remaining(), 60 * 60 * 1000L);
+            float sweep = 360f * TimerMath.fraction(timer.remaining(), timer.duration());
             canvas.drawArc(oval, -90 - sweep, sweep, true, paint);
         }
     }

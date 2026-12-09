@@ -10,6 +10,12 @@ public class TimerMathTest {
         check(TimerMath.fraction(30000,60000)==0.5f);
         check(TimerMath.fraction(3600000,3600000)==1f);
         check(TimerMath.fraction(0,60000)==0f);
+        for (int minutes : new int[]{1, 28, 60}) {
+            long duration = minutes * 60000L;
+            check(TimerMath.fraction(duration, duration) == 1f);
+            check(TimerMath.fraction(duration / 2, duration) == 0.5f);
+            check(TimerMath.fraction(0, duration) == 0f);
+        }
         // A paused timer keeps the remaining duration when restarted against a new clock.
         long paused = TimerMath.remaining(61000, 21000);
         check(paused == 40000);

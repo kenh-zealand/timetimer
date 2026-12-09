@@ -4,6 +4,15 @@ Alle væsentlige ændringer i TimeTimer dokumenteres her.
 
 ## Ikke udgivet
 
+## 1.4 — 2026-12-09
+
+- Skiven viser den resterende andel af den valgte varighed og begynder derfor helt rød.
+- Opdateret til Android versionCode 5.
+
+## 1.3 — 2026-12-09
+
+- Skiven fylder skærmen under nedtælling; tryk viser betjeningen midlertidigt.
+- Opdateret til Android versionCode 4.
 - Præciseret installationsvejledningen med direkte download, Wear Installer 2 og Linux/ADB.
 
 ## 1.2 — 2026-12-03

@@ -1,16 +1,16 @@
 # TimeTimer til Wear OS
 
-En selvstændig timer med dansk brugerflade. Vælg 1–60 minutter med − og + (hold en knap nede for hurtigt at ændre tiden i trin på fem minutter), tryk **Start**, og brug **Pause** eller **Nulstil**. Den røde skive viser den resterende tid på en fast 60-minutters skala; dens kant bevæger sig med uret mod nul, og tallene viser resterende minutter og sekunder. Ændring af minutvalg på en pauset timer starter et nyt valg. Det aktuelle klokkeslæt vises diskret øverst og følger urets valg af 12- eller 24-timersformat. Tryk på **Vib til/Vib fra** for at vælge, om uret skal vibrere, når tiden er gået. Indstillingen huskes, også når appen er i baggrunden. Appen behøver ikke telefon eller internet under brug.
+En selvstændig timer med dansk brugerflade. Vælg 1–60 minutter med − og + (hold en knap nede for hurtigt at ændre tiden i trin på fem minutter), tryk **Start**, og brug **Pause** eller **Nulstil**. Mens timeren kører, fylder skiven skærmen. Tryk på skiven for at vise knapperne; efter seks sekunder uden berøring vises skiven igen. Ved pause eller afslutning bliver knapperne synlige. Den røde skive viser den resterende andel af den valgte varighed og begynder helt rød; dens kant bevæger sig med uret mod nul, og tallene viser resterende minutter og sekunder. Ændring af minutvalg på en pauset timer starter et nyt valg. Det aktuelle klokkeslæt vises diskret øverst og følger urets valg af 12- eller 24-timersformat. Tryk på **Vib til/Vib fra** for at vælge, om uret skal vibrere, når tiden er gået. Indstillingen huskes, også når appen er i baggrunden. Appen behøver ikke telefon eller internet under brug.
 
 ## Versionering
 
-Den aktuelle appversion er **1.2** (`versionCode` 3). Versionsnummeret og Androids stigende heltalskode vedligeholdes i `app/build.gradle`; den medfølgende APK skal bygges igen, når disse ændres. Se [CHANGELOG.md](CHANGELOG.md) for ændringer.
+Den aktuelle appversion er **1.4** (`versionCode` 5). Versionsnummeret og Androids stigende heltalskode vedligeholdes i `app/build.gradle`; den medfølgende APK skal bygges igen, når disse ændres. Se [CHANGELOG.md](CHANGELOG.md) for ændringer.
 
 Ved nye versioner: Opdatér `versionName`, øg `versionCode`, flyt relevante punkter fra *Ikke udgivet* til en dateret version i ændringsloggen, og byg og kontrollér APK’en. Opdatér derefter den medfølgende APK i `releases/` og bekræft, at dens versionsoplysninger stemmer. `versionCode` skal altid øges for en ny Android-opdatering.
 
 ## Status for denne levering
 
-Den senest opdaterede debug-APK er `releases/TimeTimer-debug.apk`, bygget med Gradle. Et nyt Gradle-build findes i `app/build/outputs/apk/debug/app-debug.apk`. Den ældre `TimeTimer-debug.apk` i projektroden er en tidligere udgave, bygget direkte med Android SDK's `javac`, D8, aapt2, zipalign og apksigner. Signaturen er verificeret, og JVM-testene af timerberegningerne er bestået. Version 1.2 er installeret og åbnet i en Wear OS 4-emulator; langt tryk og vibrationskontakten er afprøvet. Afslutning og faktisk vibration er ikke fuldt testet i emulatoren eller på Xiaomi Watch 2. Den aktuelle APK blev efterfølgende bygget med Gradle uden for den begrænsede sandkasse.
+Den senest opdaterede debug-APK er `releases/TimeTimer-debug.apk`, bygget med Gradle. Et nyt Gradle-build findes i `app/build/outputs/apk/debug/app-debug.apk`. Den ældre `TimeTimer-debug.apk` i projektroden er en tidligere udgave. Version 1.2 er tidligere installeret og åbnet i en Wear OS 4-emulator; langt tryk og vibrationskontakten blev afprøvet. Den relative skive i version 1.4 kræver fortsat test på ur eller emulator. Afslutning og faktisk vibration er ikke fuldt testet i emulatoren eller på Xiaomi Watch 2.
 
 ## Automatisk klargøring
 
